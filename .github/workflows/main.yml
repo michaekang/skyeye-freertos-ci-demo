@@ -1,0 +1,17 @@
+name: SkyEye FreeRTOS CI Demo
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  smoke-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+      - name: Check environment
+        run: |
+          echo "Repo ready for SkyEye ISS integration"
+          uname -a
