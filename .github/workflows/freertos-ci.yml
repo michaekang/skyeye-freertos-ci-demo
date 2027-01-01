@@ -18,8 +18,9 @@ jobs:
 
       - name: Clone FreeRTOS demo repository
         run: |
-          git clone --depth 1 --recurse-submodules \
-            https://github.com/FreeRTOS/FreeRTOS.git external/FreeRTOS
+          git clone --depth 1 https://github.com/FreeRTOS/FreeRTOS.git external/FreeRTOS
+          git -C external/FreeRTOS submodule update --init --depth 1 FreeRTOS/Source
+          test -f external/FreeRTOS/FreeRTOS/Source/tasks.c
 
       - name: Install toolchain
         run: |
@@ -47,7 +48,8 @@ jobs:
           DEMO_DIR=$(dirname "$DEMO_MK")
           echo "dir=$DEMO_DIR" >> "$GITHUB_OUTPUT"
           echo "Building $DEMO_DIR"
-          make -C "$DEMO_DIR" -j"$(nproc)" 2>&1 | tee build.log
+          arm-none-eabi-gcc --version | head -n 1
+          make -C "$DEMO_DIR" -j"$(nproc)" V=1 2>&1 | tee build.log
 
       - name: Write job summary
         if: always()
