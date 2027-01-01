@@ -31,8 +31,12 @@ jobs:
         id: build
         run: |
           set -euo pipefail
+          # Skip RISC-V and vendor-specific toolchains; pick an ARM Cortex-M GCC Makefile demo.
           DEMO_MK=$(find external/FreeRTOS/FreeRTOS/Demo -maxdepth 4 -name "Makefile" \
-            | grep -iE "qemu|mps2|lm3s|cortex_m" | head -n 1 || true)
+            | grep -viE 'risc-v|riscv|rv32|rv64|/iar/|/keil/|/ccs/' \
+            | grep -iE 'gcc' \
+            | grep -iE 'arm|cortex|mps2|lm3s|qemu' \
+            | head -n 1 || true)
           if [ -z "$DEMO_MK" ]; then
             echo "No matching Makefile demo found; listing top-level Demo folders:"
             ls -la external/FreeRTOS/FreeRTOS/Demo
