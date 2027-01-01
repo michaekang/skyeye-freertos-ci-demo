@@ -16,40 +16,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Clone FreeRTOS demo repository
-        run: |
-          git clone --depth 1 https://github.com/FreeRTOS/FreeRTOS.git external/FreeRTOS
-          git -C external/FreeRTOS submodule update --init --depth 1 FreeRTOS/Source
-          test -f external/FreeRTOS/FreeRTOS/Source/tasks.c
-
-      - name: Install toolchain
-        run: |
-          sudo apt-get update
-          # libnewlib-arm-none-eabi provides stdlib/string headers for kernel sources.
-          sudo apt-get install -y \
-            make gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi
-
-      - name: Find and build existing GCC demo
+      - name: Build official upstream QEMU/MPS2 demo
         id: build
         run: |
           set -euo pipefail
-          DEMO_DIR=external/FreeRTOS/FreeRTOS/Demo/CORTEX_MPU_M3_MPS2_QEMU_GCC
-          if [ ! -f "$DEMO_DIR/Makefile" ]; then
-            echo "Expected demo Makefile missing at $DEMO_DIR/Makefile"
-            ls -la external/FreeRTOS/FreeRTOS/Demo
-            exit 1
-          fi
-          echo "dir=$DEMO_DIR" >> "$GITHUB_OUTPUT"
-          echo "Building $DEMO_DIR"
-          echo "Toolchain: arm-none-eabi-gcc $(arm-none-eabi-gcc -dumpversion)"
-          make -C "$DEMO_DIR" -j"$(nproc)" V=1 2>&1 | tee build.log
+          bash ci/build-official-demo.sh
+          echo "dir=FreeRTOS/Demo/CORTEX_MPU_M3_MPS2_QEMU_GCC" >> "$GITHUB_OUTPUT"
 
       - name: Write job summary
         if: always()
         run: |
           {
             echo "### FreeRTOS Existing Demo CI"
-            echo "- Demo dir: \`${{ steps.build.outputs.dir || 'n/a' }}\`"
+            echo "- Demo: upstream \`FreeRTOS/Demo/CORTEX_MPU_M3_MPS2_QEMU_GCC\` (see \`ci/official-demo.env\`)"
+            echo "- Script: \`ci/build-official-demo.sh\`"
             echo "- Status: ${{ job.status }}"
           } >> "$GITHUB_STEP_SUMMARY"
 
