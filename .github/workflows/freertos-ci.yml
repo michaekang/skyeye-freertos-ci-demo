@@ -25,27 +25,20 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            make gcc-arm-none-eabi binutils-arm-none-eabi
+          # libnewlib-arm-none-eabi provides stdlib/string headers for kernel sources.
+          sudo apt-get install -y \
+            make gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi
 
       - name: Find and build existing GCC demo
         id: build
         run: |
           set -euo pipefail
-          # Skip RISC-V and vendor toolchains; use Cortex-M GCC MPS2 QEMU Makefiles only.
-          DEMO_MK=$(find external/FreeRTOS/FreeRTOS/Demo -maxdepth 4 -name "Makefile" \
-            | grep -viE 'risc-v|riscv|rv32|rv64|iar|keil|ccs' \
-            | grep -iE 'gcc' \
-            | grep -iE 'cortex_m|cortex_mpu' \
-            | grep -iE 'mps2.*qemu|qemu.*mps2' \
-            | sort \
-            | head -n 1 || true)
-          if [ -z "$DEMO_MK" ]; then
-            echo "No matching Makefile demo found; listing top-level Demo folders:"
+          DEMO_DIR=external/FreeRTOS/FreeRTOS/Demo/CORTEX_MPU_M3_MPS2_QEMU_GCC
+          if [ ! -f "$DEMO_DIR/Makefile" ]; then
+            echo "Expected demo Makefile missing at $DEMO_DIR/Makefile"
             ls -la external/FreeRTOS/FreeRTOS/Demo
             exit 1
           fi
-          DEMO_DIR=$(dirname "$DEMO_MK")
           echo "dir=$DEMO_DIR" >> "$GITHUB_OUTPUT"
           echo "Building $DEMO_DIR"
           echo "Toolchain: arm-none-eabi-gcc $(arm-none-eabi-gcc -dumpversion)"
