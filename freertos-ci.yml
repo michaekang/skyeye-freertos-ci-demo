@@ -1,0 +1,65 @@
+name: FreeRTOS Existing Demo CI
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-existing-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Clone FreeRTOS demo repository
+        run: |
+          git clone --depth 1 --recurse-submodules \
+            https://github.com/FreeRTOS/FreeRTOS.git external/FreeRTOS
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            make gcc-arm-none-eabi binutils-arm-none-eabi
+
+      - name: Find and build existing GCC demo
+        id: build
+        run: |
+          set -euo pipefail
+          DEMO_MK=$(find external/FreeRTOS/FreeRTOS/Demo -maxdepth 4 -name "Makefile" \
+            | grep -iE "qemu|mps2|lm3s|cortex_m" | head -n 1 || true)
+          if [ -z "$DEMO_MK" ]; then
+            echo "No matching Makefile demo found; listing top-level Demo folders:"
+            ls -la external/FreeRTOS/FreeRTOS/Demo
+            exit 1
+          fi
+          DEMO_DIR=$(dirname "$DEMO_MK")
+          echo "dir=$DEMO_DIR" >> "$GITHUB_OUTPUT"
+          echo "Building $DEMO_DIR"
+          make -C "$DEMO_DIR" -j"$(nproc)" 2>&1 | tee build.log
+
+      - name: Write job summary
+        if: always()
+        run: |
+          {
+            echo "### FreeRTOS Existing Demo CI"
+            echo "- Demo dir: \`${{ steps.build.outputs.dir || 'n/a' }}\`"
+            echo "- Status: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload build log and binaries
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: freertos-demo-build
+          path: |
+            build.log
+            external/FreeRTOS/FreeRTOS/Demo/**/*.elf
+            external/FreeRTOS/FreeRTOS/Demo/**/*.axf
+            external/FreeRTOS/FreeRTOS/Demo/**/*.bin
+          if-no-files-found: warn
