@@ -48,7 +48,7 @@ jobs:
           DEMO_DIR=$(dirname "$DEMO_MK")
           echo "dir=$DEMO_DIR" >> "$GITHUB_OUTPUT"
           echo "Building $DEMO_DIR"
-          arm-none-eabi-gcc --version | head -n 1
+          echo "Toolchain: arm-none-eabi-gcc $(arm-none-eabi-gcc -dumpversion)"
           make -C "$DEMO_DIR" -j"$(nproc)" V=1 2>&1 | tee build.log
 
       - name: Write job summary
