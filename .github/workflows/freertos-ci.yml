@@ -11,24 +11,34 @@ permissions:
 jobs:
   build-existing-demo:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        demo:
+          - CORTEX_MPU_M3_MPS2_QEMU_GCC
+          - CORTEX_MPS2_QEMU_IAR_GCC
+          - RISC-V-Qemu-virt_GCC
+          - RISC-V_RV32_QEMU_VIRT_GCC
+    env:
+      FREERTOS_DEMO_DIR: ${{ matrix.demo }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build official upstream QEMU/MPS2 demo
+      - name: Build official upstream QEMU demo
         id: build
         run: |
           set -euo pipefail
           bash ci/build-official-demo.sh
-          echo "dir=FreeRTOS/Demo/CORTEX_MPU_M3_MPS2_QEMU_GCC" >> "$GITHUB_OUTPUT"
+          echo "dir=FreeRTOS/Demo/${FREERTOS_DEMO_DIR}" >> "$GITHUB_OUTPUT"
 
       - name: Write job summary
         if: always()
         run: |
           {
-            echo "### FreeRTOS Existing Demo CI"
-            echo "- Demo: upstream \`FreeRTOS/Demo/CORTEX_MPU_M3_MPS2_QEMU_GCC\` (see \`ci/official-demo.env\`)"
+            echo "### FreeRTOS Existing Demo CI — \`${{ matrix.demo }}\`"
+            echo "- Demo: upstream \`FreeRTOS/Demo/${{ matrix.demo }}\` (see \`ci/demo-profiles.sh\`)"
             echo "- Script: \`ci/build-official-demo.sh\`"
             echo "- Status: ${{ job.status }}"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -37,10 +47,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: freertos-demo-build
+          name: freertos-demo-${{ matrix.demo }}
           path: |
             build.log
-            external/FreeRTOS/FreeRTOS/Demo/**/*.elf
-            external/FreeRTOS/FreeRTOS/Demo/**/*.axf
-            external/FreeRTOS/FreeRTOS/Demo/**/*.bin
+            external/FreeRTOS/FreeRTOS/Demo/${{ matrix.demo }}/**/*.elf
+            external/FreeRTOS/FreeRTOS/Demo/${{ matrix.demo }}/**/*.axf
+            external/FreeRTOS/FreeRTOS/Demo/${{ matrix.demo }}/**/*.out
+            external/FreeRTOS/FreeRTOS/Demo/${{ matrix.demo }}/**/*.bin
           if-no-files-found: warn
