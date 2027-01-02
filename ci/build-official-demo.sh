@@ -46,7 +46,7 @@ install_toolchain() {
     riscv64-unknown-elf)
       sudo apt-get install -y \
         make gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf \
-        libnewlib-riscv64-unknown-elf
+        picolibc-riscv64-unknown-elf
       ;;
     *)
       echo "No apt mapping for toolchain prefix: ${DEMO_GCC_PREFIX}"
@@ -63,7 +63,9 @@ build_demo() {
   fi
   echo "Building official demo: ${OFFICIAL_DEMO_DIR} (make -C ${MAKE_DIR})"
   "${GCC}" -dumpversion
-  make -C "${MAKE_DIR}" -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)" V=1 2>&1 | tee "${BUILD_LOG}"
+  # shellcheck disable=SC2086
+  make -C "${MAKE_DIR}" ${DEMO_MAKE_EXTRA} \
+    -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)" V=1 2>&1 | tee "${BUILD_LOG}"
   test -n "$(find "${DEMO_DIR}" -maxdepth 4 \( -name '*.elf' -o -name '*.axf' -o -name '*.out' -o -name '*.bin' \) -print -quit)"
 }
 
