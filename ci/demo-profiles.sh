@@ -2,6 +2,7 @@
 # OFFICIAL_DEMO_DIR must be set before calling demo_profile_fields.
 
 demo_profile_fields() {
+  DEMO_SUBMODULES=()
   case "${OFFICIAL_DEMO_DIR}" in
     CORTEX_MPU_M3_MPS2_QEMU_GCC)
       DEMO_MAKE_SUBDIR="."
@@ -10,6 +11,7 @@ demo_profile_fields() {
     CORTEX_MPS2_QEMU_IAR_GCC)
       DEMO_MAKE_SUBDIR="build/gcc"
       DEMO_GCC_PREFIX="arm-none-eabi"
+      DEMO_SUBMODULES+=(FreeRTOS-Plus/Source/FreeRTOS-Plus-Trace)
       ;;
     RISC-V-Qemu-virt_GCC)
       DEMO_MAKE_SUBDIR="."

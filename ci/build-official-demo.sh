@@ -23,6 +23,9 @@ clone_upstream() {
   rm -rf "${FREERTOS_ROOT}"
   git clone --depth 1 "https://github.com/FreeRTOS/FreeRTOS.git" "${FREERTOS_ROOT}"
   git -C "${FREERTOS_ROOT}" submodule update --init --depth 1 FreeRTOS/Source
+  if [[ ${#DEMO_SUBMODULES[@]} -gt 0 ]]; then
+    git -C "${FREERTOS_ROOT}" submodule update --init --depth 1 "${DEMO_SUBMODULES[@]}"
+  fi
   test -f "${FREERTOS_ROOT}/FreeRTOS/Source/tasks.c"
 }
 
@@ -42,7 +45,8 @@ install_toolchain() {
       ;;
     riscv64-unknown-elf)
       sudo apt-get install -y \
-        make gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
+        make gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf \
+        libnewlib-riscv64-unknown-elf
       ;;
     *)
       echo "No apt mapping for toolchain prefix: ${DEMO_GCC_PREFIX}"
